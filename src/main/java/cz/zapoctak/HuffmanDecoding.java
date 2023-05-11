@@ -7,50 +7,16 @@ import java.util.ArrayList;
 /**
  * Huffman decoding algorithm holder
  */
-public class HuffmanDecoding implements Executor {
+public class HuffmanDecoding extends CompressionStrategy {
     private HuffmanTree tree;
     private final ArrayList<Long> prefixRepresentation = new ArrayList<>();
-    private final File outputFile;
-    private final File inputFile;
-    boolean verbose;
     private int pos = 0;
-
-    /**
-     * Constructor taking only input file, output file is made by default
-     *
-     * @param inputFile input file
-     */
-    public HuffmanDecoding(File inputFile) {
-        this.inputFile = inputFile;
-        String inputFileName = inputFile.getAbsolutePath();
-        outputFile = inputFile.getName().endsWith(".huff") ? new File(inputFileName.substring(0, inputFileName.length() - 5))
-                : new File(inputFile.getAbsolutePath() + ".out");
-
-    }
-
-    /**
-     * Constructor taking input file and output file
-     *
-     * @param inputFile  input file
-     * @param outputFile output file
-     */
-    public HuffmanDecoding(File inputFile, File outputFile) {
-
-        this.inputFile = inputFile;
-        this.outputFile = outputFile;
-    }
 
     /**
      * Executes Huffman decompression
      */
     @Override
-    public void execute() throws AlgorithmExecutionException {
-        if (!inputFile.exists()) {
-            throw new AlgorithmExecutionException("Provided file does not exist");
-        }
-        if (inputFile.length() == 0) {
-            throw new AlgorithmExecutionException("Provided file is empty");
-        }
+    public void execute(File inputFile, File outputFile) throws AlgorithmExecutionException {
         //try-with-resources
         try (FileReader reader = new FileReader(inputFile);
              FileWriter writer = new FileWriter(outputFile)) {
@@ -61,18 +27,6 @@ public class HuffmanDecoding implements Executor {
         } catch (IOException ex) {
             throw new AlgorithmExecutionException("Error occurred during the execution of the algorithm");
         }
-        if (verbose) {
-            System.out.println("The input file" + " \"" + inputFile.getName() + "\" was successfully decompressed to file " + "\"" + outputFile.getName() + "\"");
-        }
-    }
-
-
-    /**
-     * Sets verbose output
-     */
-    @Override
-    public void setVerbose() {
-        verbose = true;
     }
 
 

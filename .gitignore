@@ -11,7 +11,7 @@ gradle-app.setting
 # Cache of project
 .gradletasknamecache
 
- gradle/wrapper/gradle-wrapper.properties
+/gradle/wrapper/gradle-wrapper.properties
 
 
 

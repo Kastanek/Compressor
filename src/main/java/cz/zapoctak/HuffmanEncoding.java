@@ -7,34 +7,14 @@ import java.util.ArrayList;
 /**
  * Huffman encoding algorithm holder
  */
-public class HuffmanEncoding implements Executor {
+public class HuffmanEncoding extends CompressionStrategy {
     private HuffmanTree tree;
-    private final File inputFile;
-    private final File outputFile;
-    private boolean verbose;
-
-    public HuffmanEncoding(File inputFile, File outputFile) {
-        this.inputFile = inputFile;
-        this.outputFile = outputFile;
-    }
-
-    public HuffmanEncoding(File inputFile) {
-        this.inputFile = inputFile;
-        String fileName = inputFile.getAbsolutePath();
-        this.outputFile = new File(fileName + ".huff");
-    }
 
     /**
      * Executes Huffman compression
      */
     @Override
-    public void execute() throws AlgorithmExecutionException {
-        if (!inputFile.exists()) {
-            throw new AlgorithmExecutionException("Provided file does not exist");
-        }
-        if (inputFile.length() == 0) {
-            throw new AlgorithmExecutionException("Provided file is empty");
-        }
+    public void execute(File inputFile,File outputFile) throws AlgorithmExecutionException {
         //try-with-resources
         try (FileReader reader = new FileReader(inputFile)) {
             tree = new HuffmanTree(getSymbolsFrequency(reader));
@@ -48,30 +28,8 @@ public class HuffmanEncoding implements Executor {
         } catch (IOException ex) {
             throw new AlgorithmExecutionException("Error occurred during the execution of the algorithm");
         }
-        if (verbose) {
-            long inputSize = inputFile.length();
-            long outputSize = outputFile.length();
-            System.out.println("The input" + " \"" + inputFile.getName() + "\" " + " file size was: " + inputSize + " B");
-            System.out.println("The output file" + " \"" + outputFile.getName() + "\" " + "size is: " + outputSize + " B");
-            if (inputSize > outputSize) {
-
-                double percentage = 100d * (double) inputSize / (double) outputSize - 100;
-                System.out.println("The file size has been reduced by: " + String.format("%.2f", percentage) + "%");
-            } else {
-                double percentage = 100d * (double) outputSize / (double) inputSize - 100;
-                System.out.println("The file size hasn't been reduced, it has been enlarged by: " + String.format("%.2f", percentage) + " %");
-            }
-        }
     }
 
-
-    /**
-     * Sets verbose output
-     */
-    @Override
-    public void setVerbose() {
-        verbose = true;
-    }
 
     /**
      * Counts symbols frequency for each character in the input file
@@ -126,7 +84,6 @@ public class HuffmanEncoding implements Executor {
         }
 
     }
-
 
     /**
      * Determines byte value that has to be written to output file based on Huffman encoding rules

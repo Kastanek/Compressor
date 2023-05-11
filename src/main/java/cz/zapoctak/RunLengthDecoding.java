@@ -6,27 +6,19 @@ import java.io.IOException;
 /**
  * Run-length decoding algorithm holder
  */
-public class RunLengthDecoding implements Executor {
-    private final File inputFile;
-    private final File outputFile;
-    boolean verbose;
+public class RunLengthDecoding extends CompressionStrategy {
 
-    public RunLengthDecoding(File inputFile, File outputFile) {
-        this.inputFile = inputFile;
-        this.outputFile = outputFile;
-        verbose = false;
+    public RunLengthDecoding() {
+
     }
 
-    public RunLengthDecoding(File inputFile) {
-        this.inputFile = inputFile;
-        this.outputFile = new File(inputFile.getAbsolutePath() + ".out");
-    }
+
 
     /**
      * Executes Run-length decompression
      */
     @Override
-    public void execute()throws AlgorithmExecutionException {
+    public void execute(File inputFile, File outputFile)throws AlgorithmExecutionException {
         if (!inputFile.exists()) {
             throw new AlgorithmExecutionException("Provided file does not exist");
         }
@@ -41,19 +33,10 @@ public class RunLengthDecoding implements Executor {
         catch(IOException ex){
             throw new AlgorithmExecutionException("Error occurred during the execution of the algorithm");
         }
-            if (verbose) {
-                System.out.println("The input file" + " \"" + inputFile.getName() + "\" was successfully decompressed to file " + "\"" + outputFile.getName() + "\"");
-            }
+
         }
 
 
-    /**
-     * Sets verbose output
-     */
-    @Override
-    public void setVerbose() {
-        verbose = true;
-    }
 
     /**
      * Decodes a file encoded by Huffman encoding

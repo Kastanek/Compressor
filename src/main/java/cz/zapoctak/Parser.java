@@ -4,18 +4,40 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Class for parsing the command line. Very simplified parser that is able to parse one compress algorithm option and verbose or help tag
  */
 public class Parser {
-    private final HashMap<Character, Option> definedOptions;
-    private Executor command;
+    private final Map<Character, Option> definedOptions;
+    private final Map<Character, CompressionStrategy> strategies;
+    private File inputFile;
+    private File outputFile;
+
+    public CompressionStrategy getStrategy() {
+        return strategy;
+    }
+
+    private CompressionStrategy strategy;
+
+    public File getInputFile() {
+        return inputFile;
+    }
+
+    public File getOutputFile() {
+        return outputFile;
+    }
+
+    public boolean isVerbose() {
+        return verbose;
+    }
+
     private boolean verbose;
 
     public Parser() {
+        strategies = new HashMap<>();
         definedOptions = new HashMap<>();
-        verbose = false;
     }
 
     /**
@@ -24,8 +46,9 @@ public class Parser {
      * @param alias       character that has to be present on the command line to invoke the option
      * @param description description of the option
      */
-    public void addCommandOption(char alias, String description, String usage) {
+    public void addStrategyOption(CompressionStrategy strategy, char alias, String description, String usage) {
         definedOptions.put(alias, new CommandOption(alias, description, usage));
+        strategies.put(alias, strategy);
     }
 
     /**
@@ -62,37 +85,19 @@ public class Parser {
                             i++;
                             params.add(args[i]);
                         }
-                        //start of defining commandline options
-                        if (option.getAlias() == 'e') {
+                        if (definedOptions.containsKey(option.getAlias())) {
+                            strategy=parseStrategy(option.getAlias());
                             commandOptionAlreadyPresent = true;
                             switch (params.size()) {
-                                case 1 -> command = new HuffmanEncoding(new File(params.get(0)));
-                                case 2 -> command = new HuffmanEncoding(new File(params.get(0)), new File(params.get(1)));
-                                default -> throw new ParsingException("Invalid number of arguments");
-                            }
-                        }
-                        if (option.getAlias() == 'd') {
-                            commandOptionAlreadyPresent = true;
-                            switch (params.size()) {
-                                case 1 -> command = new HuffmanDecoding(new File(params.get(0)));
-                                case 2 -> command = new HuffmanDecoding(new File(params.get(0)), new File(params.get(1)));
-                                default -> throw new ParsingException("Invalid number of arguments");
-                            }
-                        }
-                        if (option.getAlias() == 'r') {
-                            commandOptionAlreadyPresent = true;
-                            switch (params.size()) {
-                                case 1 -> command = new RunLengthEncoding(new File(params.get(0)));
-                                case 2 -> command = new RunLengthEncoding(new File(params.get(0)), new File(params.get(1)));
-                                default -> throw new ParsingException("Invalid number of arguments");
-                            }
-                        }
-                        if (option.getAlias() == 'l') {
-                            commandOptionAlreadyPresent = true;
-                            switch (params.size()) {
-                                case 1 -> command = new RunLengthEncoding(new File(params.get(0)));
-                                case 2 -> command = new RunLengthDecoding(new File(params.get(0)), new File(params.get(1)));
-                                default -> throw new ParsingException("Invalid number of arguments");
+                                case 1 -> {
+                                    inputFile = parseFile(params.get(0));
+                                    outputFile = new File(inputFile.getAbsolutePath() + ".out");
+                                }
+                                case 2 -> {
+                                    inputFile = parseFile(params.get(0));
+                                    outputFile = new File(params.get(1));
+                                }
+                                default -> throw new ParsingException("Invalid number of arguments for Option");
                             }
                         }
                     }
@@ -114,11 +119,6 @@ public class Parser {
                 throw new ParsingException("Option has to start with -");
             }
         }
-        if (command == null) {
-            throw new ParsingException("Compression algorithm option not found");
-        }
-        if (verbose)
-            command.setVerbose();
 
     }
 
@@ -132,14 +132,22 @@ public class Parser {
         return definedOptions.getOrDefault(alias, null);
     }
 
-    /**
-     * Returns parsed compression/decompression alg
-     *
-     * @return Reference on executor command
-     */
-    public Executor getCommand() {
-        return command;
+
+    private CompressionStrategy parseStrategy(char alias) throws ParsingException {
+        return Optional.ofNullable(strategies.get(alias)).orElseThrow(() -> new ParsingException("Unsupported option!"));
     }
+
+    private File parseFile(String arg) throws ParsingException {
+        var file = new File(arg);
+        if (!file.exists()) {
+            throw new ParsingException("Provided file does not exist");
+        }
+        if (file.length() == 0) {
+            throw new ParsingException("Provided file is empty");
+        }
+        return file;
+    }
+
 
     /**
      * Method for automatic help print
