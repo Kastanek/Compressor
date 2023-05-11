@@ -2,14 +2,18 @@
 ## Základní informace
 * program / command line příkaz pro provádění komprese souborů
 * Java verze 17
+* Gradle
 * momentálně implementuje kompresi a dekompresi textu pomocí [Huffmanova kódování](#Huffmanovo-kódování) a [Run-length encoding](#run-length-encoding) pro standardní Unicode sadu znaků (0-255)
 * obsahuje zjednodušený parser pro parsování příkazové řádky
 * snadno rozšiřitelný
-* k dispozici je také [Uživatelská dokumentace](#Uživatelská-dokumentace) s [příklady](#Příklady) a [Programátorská dokumentace (javadoc)](javadoc/index.html)
-## Executor Interface
+* k dispozici je také [Uživatelská dokumentace](#Uživatelská-dokumentace) s [příklady](#Příklady) a [Programátorská dokumentace (javadoc)]()
+## Build a spuštění
+* `gradle clean build run --args="-v -e examples/java_wiki.txt examples/java_wiki_compressed.txt"`
+## Dokumentace
+* dokumentaci lze jednoduše vygenerovat příkazem `gradle javadoc`, pak stačí najít soubor [(build/docs/javadoc/index-all.html](build/docs/javadoc/index-all.html)
+## CompressionStrategy Interface
 * interface, jenž musí implementovat každý kompresní algoritmus
-* metoda `execute()` je hlavní metodou starající se o provedení algoritmu
-* metoda `setVerbose()` nastavuje verbose output, každý implementovaný algoritmus musí obsahovat
+* metoda `execute(File inputFile, File outputFile)` je hlavní metodou starající se o provedení algoritmu
 boolean proměnnou pro tuto možnost
 ```java
 public interface Executor {
@@ -34,50 +38,31 @@ public class Parser {
 ```
 ## Rozšiřitelnost
 * program je velice snadně rozšiřitelný, pro přidání nového algoritmu je třeba:
-    * implementovat interface `Executor`
+    * implementovat interface `CompressionStrategy`
     * přidat do parseru Option pro nový algoritmus
-    * do metody `parse()` ve třídě `Parser` přidat odpovídající chování
 ### Příklad
 * Řekněmě, že chceme implementovat algoritmus pro konverzi obrázku do formátu JPEG
 * Nejprve tedy napíšeme samotný algoritmus, který bude reprezentovaný třídou JPEGCompression, tedy:
 
 ```java
 
-public class JPEGCompression implements Executor{
-    private boolean verbose = false;
-    //fields and private methods
+public class JPEGCompression implements CompressionStrategy{
     
     @Override
-    public void execute(){
+    public void execute(File inputFile, File outputFile){
         //body
-    }
-    
-    @Override
-    public void setVerbose(){
-        verbose=true;
     }
 }
 ```
 * dále v metodě `main()` třídy `Main` přidáme parseru definici Optionu pro tento algoritmus:
 ```java
 //                      (alias,description,usage)
-parser.addCommandOption('j',"compresses input image to JPEG format","[inputFile] <outputFile>");
+parser.addCommandOption(new JPEGCompression(),'j',"compresses input image to JPEG format","[inputFile] <outputFile>");
 ```
-* do metody `parse()` ve třídě `Parser`přidáme jednoduchý `if` blok definující chování pro parsování
-```java
-if (option.getAlias() == 'j') {
-    switch (params.size()) {
-        case 1 -> command = new JPEGCompression(//constructor with one parameter);
-        case 2 -> command = new JPEGCompression(//constructor with two parameters);
-        //other cases for any number of parameters
-        default -> throw new ParsingException("Too many arguments");
-        
-    }
-}
-```
+
 * o zbytek se parser postará sám a nyní můžeme na příkazové řádce algoritmus zavolat například takto:
     * `-j inputFileName outputFileName -v`
-    * vytvoří se nová instance `JPEGCompression` pomocí konstruktoru se dvěma parametry a zavolá se na ní metoda `execute()`, dostaneme verbose output
+
 # Huffmanovo kódování
     
 ## Huffmanův strom

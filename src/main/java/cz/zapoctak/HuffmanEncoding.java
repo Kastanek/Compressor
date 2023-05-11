@@ -7,14 +7,14 @@ import java.util.ArrayList;
 /**
  * Huffman encoding algorithm holder
  */
-public class HuffmanEncoding extends CompressionStrategy {
+public class HuffmanEncoding implements CompressionStrategy {
     private HuffmanTree tree;
 
     /**
      * Executes Huffman compression
      */
     @Override
-    public void execute(File inputFile,File outputFile) throws AlgorithmExecutionException {
+    public void execute(File inputFile, File outputFile) throws AlgorithmExecutionException {
         //try-with-resources
         try (FileReader reader = new FileReader(inputFile)) {
             tree = new HuffmanTree(getSymbolsFrequency(reader));

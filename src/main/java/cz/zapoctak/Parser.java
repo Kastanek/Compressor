@@ -86,7 +86,7 @@ public class Parser {
                             params.add(args[i]);
                         }
                         if (definedOptions.containsKey(option.getAlias())) {
-                            strategy=parseStrategy(option.getAlias());
+                            strategy = parseStrategy(option.getAlias());
                             commandOptionAlreadyPresent = true;
                             switch (params.size()) {
                                 case 1 -> {
@@ -119,7 +119,6 @@ public class Parser {
                 throw new ParsingException("Option has to start with -");
             }
         }
-
     }
 
     /**
@@ -131,7 +130,6 @@ public class Parser {
     private Option getOption(char alias) {
         return definedOptions.getOrDefault(alias, null);
     }
-
 
     private CompressionStrategy parseStrategy(char alias) throws ParsingException {
         return Optional.ofNullable(strategies.get(alias)).orElseThrow(() -> new ParsingException("Unsupported option!"));
@@ -147,7 +145,6 @@ public class Parser {
         }
         return file;
     }
-
 
     /**
      * Method for automatic help print
@@ -168,5 +165,4 @@ public class Parser {
                 System.out.println("-" + entry.getKey() + " " + entry.getValue().getUsage() + "\n" + "    " + entry.getValue().getDescription());
         }
     }
-
 }

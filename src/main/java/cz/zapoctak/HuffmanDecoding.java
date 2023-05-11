@@ -7,7 +7,7 @@ import java.util.ArrayList;
 /**
  * Huffman decoding algorithm holder
  */
-public class HuffmanDecoding extends CompressionStrategy {
+public class HuffmanDecoding implements CompressionStrategy {
     private HuffmanTree tree;
     private final ArrayList<Long> prefixRepresentation = new ArrayList<>();
     private int pos = 0;
@@ -42,8 +42,7 @@ public class HuffmanDecoding extends CompressionStrategy {
         while (writtenSymbols != tree.getNumberOfSymbols()) {
             coding = reader.readByte();
             for (int i = 0; i < 8; i++) {
-                if (writtenSymbols == tree.getNumberOfSymbols())
-                    break;
+                if (writtenSymbols == tree.getNumberOfSymbols()) break;
                 if (((coding >> (i)) & 1) == 0) {
                     n = n.getLeft();
                 } else if (((coding >> (i)) & 1) == 1) {
@@ -93,8 +92,7 @@ public class HuffmanDecoding extends CompressionStrategy {
         long node;
         UnicodeSymbol symbol;
         long balance;
-        if (pos >= prefixRepresentation.size())
-            return null;
+        if (pos >= prefixRepresentation.size()) return null;
         node = prefixRepresentation.get(pos);
         balance = (node << 8) >> 9;
         pos++;
