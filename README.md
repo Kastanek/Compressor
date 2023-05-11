@@ -1,92 +1,156 @@
 # Compressor
-
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+## Základní informace
+* program / command line příkaz pro provádění komprese souborů
+* Java verze 17
+* momentálně implementuje kompresi a dekompresi textu pomocí [Huffmanova kódování](#Huffmanovo-kódování) a [Run-length encoding](#run-length-encoding) pro standardní Unicode sadu znaků (0-255)
+* obsahuje zjednodušený parser pro parsování příkazové řádky
+* snadno rozšiřitelný
+* k dispozici je také [Uživatelská dokumentace](#Uživatelská-dokumentace) s [příklady](#Příklady) a [Programátorská dokumentace (javadoc)](javadoc/index.html)
+## Executor Interface
+* interface, jenž musí implementovat každý kompresní algoritmus
+* metoda `execute()` je hlavní metodou starající se o provedení algoritmu
+* metoda `setVerbose()` nastavuje verbose output, každý implementovaný algoritmus musí obsahovat
+boolean proměnnou pro tuto možnost
+```java
+public interface Executor {
+    
+    void execute();
+    
+    void setVerbose();
+}
 ```
-cd existing_repo
-git remote add origin https://gitlab.mff.cuni.cz/kastovso/compressor.git
-git branch -M master
-git push -uf origin master
+## Parser
+* jednoduchý parser pro parsování příkazové řádky a výběr algoritmu
+* přijímá pouze  programátorem předem nadefinované Optiony
+* na příkazové řádce může být pro úspěšné naparsování pouze jeden Option pro algoritmus
+a jeden pro verbose output případně vytisknutí help na standardní výstup
+* o samotné naparsování se stará metoda `Parse()` která při neúspěchů vyhodí `ParsingException` výjimku, která je zachycena `catch` blokem a vypíše na standardní výstup příslušnou chybovou hlášku
+```java
+public class Parser {
+    private HashMap<Character, Option> definedOptions;
+    private Executor command;
+    private boolean verbose;
+}
 ```
+## Rozšiřitelnost
+* program je velice snadně rozšiřitelný, pro přidání nového algoritmu je třeba:
+    * implementovat interface `Executor`
+    * přidat do parseru Option pro nový algoritmus
+    * do metody `parse()` ve třídě `Parser` přidat odpovídající chování
+### Příklad
+* Řekněmě, že chceme implementovat algoritmus pro konverzi obrázku do formátu JPEG
+* Nejprve tedy napíšeme samotný algoritmus, který bude reprezentovaný třídou JPEGCompression, tedy:
 
-## Integrate with your tools
+```java
 
-- [ ] [Set up project integrations](https://gitlab.mff.cuni.cz/kastovso/compressor/-/settings/integrations)
+public class JPEGCompression implements Executor{
+    private boolean verbose = false;
+    //fields and private methods
+    
+    @Override
+    public void execute(){
+        //body
+    }
+    
+    @Override
+    public void setVerbose(){
+        verbose=true;
+    }
+}
+```
+* dále v metodě `main()` třídy `Main` přidáme parseru definici Optionu pro tento algoritmus:
+```java
+//                      (alias,description,usage)
+parser.addCommandOption('j',"compresses input image to JPEG format","[inputFile] <outputFile>");
+```
+* do metody `parse()` ve třídě `Parser`přidáme jednoduchý `if` blok definující chování pro parsování
+```java
+if (option.getAlias() == 'j') {
+    switch (params.size()) {
+        case 1 -> command = new JPEGCompression(//constructor with one parameter);
+        case 2 -> command = new JPEGCompression(//constructor with two parameters);
+        //other cases for any number of parameters
+        default -> throw new ParsingException("Too many arguments");
+        
+    }
+}
+```
+* o zbytek se parser postará sám a nyní můžeme na příkazové řádce algoritmus zavolat například takto:
+    * `-j inputFileName outputFileName -v`
+    * vytvoří se nová instance `JPEGCompression` pomocí konstruktoru se dvěma parametry a zavolá se na ní metoda `execute()`, dostaneme verbose output
+# Huffmanovo kódování
+    
+## Huffmanův strom
+Huffmanův strom je binární strom, v jehož listech se nachází všechny znaky, které se vyskytly ve vstupním souboru alespoň jednou. Váhou znaku pak rozumíme počet výskytů daného znaku ve vstupním souboru. Například vstupní data xxyz obsahují znaky x, y a z, přičemž x má váhu 2 a y i z mají váhu 1. Vnitřní uzly stromu neobsahují žádné znaky a jejich váha je rovna součtu vah obou jejich synů (každý vnitřní uzel má vždy oba syny).
 
-## Collaborate with your team
+Při stavbě stromu postupujeme následovně. Nejprve si připravíme všechny listy na základě analýzy vstupních dat a připravíme si z nich les jednoprvkových stromů. Dokud je v lese více než jeden strom, vezmeme vždy dva nejlehčí stromy z lesa, spojíme je pod nově vytvořený kořen (jehož váhu spočítáme jako součet vah listů) a vložíme jej zpět do lesa. Při spojování je uzel s menší váhou vždy vlevo.
+Pokud při výběru uzlů má více uzlů stejnou váhu, aplikují se následující pravidla (v pořadí, ve kterém jsou napsána). Tato pravidla také rozhodují, který uzel by měl být připojen vlevo a který vpravo, pokud mají oba stejnou váhu.
+* listy jsou lehčí než vnitřní uzly
+* mezi listy mají přednost ty, které mají menší hodnotu v nich uloženého znaku
+* mezi vnitřními uzly mají přednost ty, které vznikly dříve v průběhu algoritmu
+## Kódování
+Výstupní soubor má následující formát: hlavička, kódovací strom a zakódovaná data. Hlavička obsahuje 8 bytů s následujícími hodnotami:
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+`0x7B 0x68 0x75 0x7C 0x6D 0x7D 0x66 0x66`
 
-## Test and Deploy
+Strom je zakódován v prefixové notaci, kde každý uzel je kódován jako 64-bitové číslo zakódované ve formátu Little Endian.
+Každý uzel tedy zabírá právě 8B. Popis stromu je zakončen speciální sekvencí obsahující 8 nulových bytů, která nekóduje žádný uzel (slouží pouze jako ukončovací zarážka).
 
-Use the built-in continuous integration in GitLab.
+Vnitřní uzly mají následující formát:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+* bit 0: obsahuje hodnotu 0, která indikuje, že jde o vnitřní uzel
+* bity 1-55: obsahují spodních 55 bitů váhy daného uzlu
+* bity 56-63: jsou nastaveny na 0
 
-***
+A listy jsou formátovány takto:
 
-# Editing this README
+* bit 0: obsahuje hodnotu 1, která indikuje, že jde o list
+* bity 1-55: obsahují spodních 55 bitů váhy daného uzlu
+* bity 56-63: 8-bitová hodnota znaku uloženého v daném listu
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Kódování probíhá následovně. Každý znak ze vstupního souboru je zakódován do sekvence bitů, která odpovídá cestě
+z kořene Huffmanova stromu do listu obsahující tentýž znak. Hrany směřující k levým synům jsou označeny symbolem 0 
+a hrany směřující vpravo symbolem 1. Data se kódují jako bitový proud, neboť různé symboly mohou být kódovány různě dlouhými posloupnostmi bitů. Sekvence pro jednotlivé vstupní znaky se do výstupního bitového proudu skládají hned za sebe (ve stejném pořadí, v jakém byly ve vstupním souboru). Vzhledem k tomu, že do souboru lze zapisovat pouze po bytech, musí být celý bitový proud doplněn nulovými bity na nejbližší možný násobek osmi.
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Například sekvence 1101 0010 0001 1010 111 bude kódována do tří bytů: 0x4B 0x58 0x07.
 
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+# Run-length encoding
+RLE (run-length encoding) je bezeztrátová komprese, která kóduje vstupní data tak,
+že kóduje posloupnosti stejných hodnot do dvojic (délka posloupnosti, hodnota).
+Účinnost komprese je silně závislá na charakteru vstupních dat, která
+musí obsahovat delší sekvence stejných znaků, jinak výrazně účinnost komprese klesá.
+Vstupní soubor nesmí obsahovat čísla, poněvadž poté by při dekódování docházelo k nejednoznačnostem
+# Uživatelská dokumentace
+* projekt spravovaný Mavenem
+* java verze 17
+* snadný build pomocí `mvn -clean compile`
+* program se ovládá skrz argumenty příkazové řádky
+* při spuštění programu bez argumentů, nebo s argumentem `-h` program vypíše manuál k použití
+## Příklady
+* v rootu projektu se nachází adresář `examples` obsahující dva soubory pro demonstraci obou implementovaných algoritmů
+### Huffmanovo kódování
+* soubor `java_wiki.txt` obsahuje část anglické wikipedie o jazyce Java
+* nejprve provedeme kompresi souboru 
+    * `-v -e examples/java_wiki.txt examples/java_wiki_compressed.txt`
+    * nyní se nám vytvoří komprese do souboru `examples/java_wiki_compressed.txt`
+    * díky `-v` volbě vidíme, o kolik procent by soubor zmenšen
+* nyní komprimovaný soubor opět dekomprimujeme zpět
+    * `-v -d examples/java_wiki_compressed.txt examples/java_wiki_decompressed.txt`
+    * komprimovaný soubor se nám dekomprimoval a jeho obsah by měl být stejný jako obsah původního
+    * to můžeme snadno ověřit např. na unixovém systému:
+        * `diff examples/java_wiki.txt examples/java_wiki_decompressed.txt`
+### Run-length encoding
+* soubor `rle.txt` obsahuje text vhodný pro kompresi tímto algoritmem
+* nejprve provedeme kompresi souboru
+    * `-v -r examples/rle.txt examples/rle_compressed.txt`
+    * nyní se nám vytvoří komprese do souboru `examples/rle_compressed.txt`
+    * díky `-v` volbě vidíme, o kolik procent by soubor zmenšen
+* nyní komprimovaný soubor opět dekomprimujeme zpět
+    * `-v -l examples/rle_compressed.txt examples/rle_decompressed.txt`
+    * komprimovaný soubor se nám dekomprimoval a jeho obsah by měl být stejný jako obsah původního
+    * to můžeme snadno ověřit např. na unixovém systému:
+        * `diff examples/rle.txt examples/rle_decompressed.txt`
+      
+# Zdroje
+* [Huffmanovo kódování](https://www.geeksforgeeks.org/huffman-coding-greedy-algo-3/)
+* [Run-length encoding](https://en.wikipedia.org/wiki/Run-length_encoding)
