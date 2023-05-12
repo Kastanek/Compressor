@@ -6,21 +6,18 @@
 * momentálně implementuje kompresi a dekompresi textu pomocí [Huffmanova kódování](#Huffmanovo-kódování) a [Run-length encoding](#run-length-encoding) pro standardní Unicode sadu znaků (0-255)
 * obsahuje zjednodušený parser pro parsování příkazové řádky
 * snadno rozšiřitelný
-* k dispozici je také [Uživatelská dokumentace](#Uživatelská-dokumentace) s [příklady](#Příklady) a [Programátorská dokumentace (javadoc)]()
+* k dispozici je také [Uživatelská dokumentace](#Uživatelská-dokumentace) s [příklady](#Příklady) a [Programátorská dokumentace (javadoc)](#dokumentace)
 ## Build a spuštění
 * `gradle clean build run --args="-v -e examples/java_wiki.txt examples/java_wiki_compressed.txt"`
 ## Dokumentace
-* dokumentaci lze jednoduše vygenerovat příkazem `gradle javadoc`, pak stačí najít soubor [(build/docs/javadoc/index-all.html](build/docs/javadoc/index-all.html)
+* dokumentaci lze jednoduše vygenerovat příkazem `gradle javadoc`, pak stačí otevřít soubor [(build/docs/javadoc/index-all.html](build/docs/javadoc/index-all.html)
 ## CompressionStrategy Interface
-* interface, jenž musí implementovat každý kompresní algoritmus
-* metoda `execute(File inputFile, File outputFile)` je hlavní metodou starající se o provedení algoritmu
-boolean proměnnou pro tuto možnost
+* interface, jenž musí implementovat každý kompresní/dekompresní algoritmus
 ```java
-public interface Executor {
-    
-    void execute();
-    
-    void setVerbose();
+interface CompressionStrategy {
+
+  void execute(File inputFile, File outputFile) throws AlgorithmExecutionException;
+
 }
 ```
 ## Parser
@@ -28,12 +25,14 @@ public interface Executor {
 * přijímá pouze  programátorem předem nadefinované Optiony
 * na příkazové řádce může být pro úspěšné naparsování pouze jeden Option pro algoritmus
 a jeden pro verbose output případně vytisknutí help na standardní výstup
-* o samotné naparsování se stará metoda `Parse()` která při neúspěchů vyhodí `ParsingException` výjimku, která je zachycena `catch` blokem a vypíše na standardní výstup příslušnou chybovou hlášku
+* o samotné naparsování se stará metoda `parse()` která při neúspěchů vyhodí `ParsingException` výjimku, která je zachycena `catch` blokem a vypíše na standardní výstup příslušnou chybovou hlášku
 ```java
 public class Parser {
-    private HashMap<Character, Option> definedOptions;
-    private Executor command;
-    private boolean verbose;
+  private final Map<Character, Option> definedOptions;
+  private final Map<Character, CompressionStrategy> strategies;
+  private File inputFile;
+  private File outputFile;
+  private boolean verbose;
 }
 ```
 ## Rozšiřitelnost
@@ -41,7 +40,7 @@ public class Parser {
     * implementovat interface `CompressionStrategy`
     * přidat do parseru Option pro nový algoritmus
 ### Příklad
-* Řekněmě, že chceme implementovat algoritmus pro konverzi obrázku do formátu JPEG
+* Řekněmě, že chceme implementovat algoritmus pro kompresi obrázku do formátu JPEG
 * Nejprve tedy napíšeme samotný algoritmus, který bude reprezentovaný třídou JPEGCompression, tedy:
 
 ```java
@@ -56,8 +55,8 @@ public class JPEGCompression implements CompressionStrategy{
 ```
 * dále v metodě `main()` třídy `Main` přidáme parseru definici Optionu pro tento algoritmus:
 ```java
-//                      (alias,description,usage)
-parser.addCommandOption(new JPEGCompression(),'j',"compresses input image to JPEG format","[inputFile] <outputFile>");
+//                      (strategy,alias,description,usage)
+parser.addStrategyOption(new JPEGCompression(),'j',"compresses input image to JPEG format","[inputFile] <outputFile>");
 ```
 
 * o zbytek se parser postará sám a nyní můžeme na příkazové řádce algoritmus zavolat například takto:
@@ -142,7 +141,7 @@ Vstupní soubor nesmí obsahovat čísla, poněvadž poté by při dekódování
 
 # Design patterns
 * aplikace používá návrhový vzor `Strategy` pro výběr kompresního algoritmu
-* definuje interface [CompressionStrategy](src/main/java/cz/zapoctak/CompressionStrategy.java) s metodou `execute(File inputFile, File outputFile)`, která zkompimuje/dekomprimuje vstupní soubor do výstupního.
+* definuje interface [CompressionStrategy](src/main/java/cz/zapoctak/CompressionStrategy.java) s metodou `execute(File inputFile, File outputFile)`, která zkomprimuje/dekomprimuje vstupní soubor do výstupního.
 ```java
 interface CompressionStrategy {
     
@@ -150,7 +149,7 @@ interface CompressionStrategy {
 
 }
 ```
-Po naparsování příkazové řádky se objektu třídy [CompressionStrategyContext](src/main/java/cz/zapoctak/CompressionStrategyContext.java) nastaví pomocí metody `setStrategy(CompressionStartegy strategy` naparsovaná strategie a následně se zavolá metoda `execute(File inputFile, File outputFile)` viz. [main()](src/main/java/cz/zapoctak/Main.java)
+Po naparsování příkazové řádky se objektu třídy [CompressionStrategyContext](src/main/java/cz/zapoctak/CompressionStrategyContext.java) nastaví pomocí metody `setStrategy(CompressionStartegy strategy` naparsovaná strategie a následně se zavolá metoda `executeStrategy(File inputFile, File outputFile)`, která ze sebe zavolá metodu execute(File inputFile, File outputFile)` konkrétní zvolené strategie viz. [main()](src/main/java/cz/zapoctak/Main.java)
 ```java
 //main()
 context.setStrategy(parser.getStrategy());

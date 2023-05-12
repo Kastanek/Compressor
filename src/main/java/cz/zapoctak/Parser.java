@@ -14,6 +14,7 @@ public class Parser {
     private final Map<Character, CompressionStrategy> strategies;
     private File inputFile;
     private File outputFile;
+    private boolean verbose;
 
     public CompressionStrategy getStrategy() {
         return strategy;
@@ -33,7 +34,6 @@ public class Parser {
         return verbose;
     }
 
-    private boolean verbose;
 
     public Parser() {
         strategies = new HashMap<>();

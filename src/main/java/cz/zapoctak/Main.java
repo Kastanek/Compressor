@@ -37,8 +37,8 @@ public class Main {
             context.executeStrategy(inputFile, outputFile);
         } catch (AlgorithmExecutionException e) {
             System.out.println(e.getMessage());
+            return;
         }
-
 
         if (parser.isVerbose()) {
             long inputSize = inputFile.length();
