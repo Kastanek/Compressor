@@ -9,6 +9,7 @@
 * k dispozici je také [Uživatelská dokumentace](#Uživatelská-dokumentace) s [příklady](#Příklady) a [Programátorská dokumentace (javadoc)](#dokumentace)
 ## Build a spuštění
 * `gradle clean build run --args="-v -e examples/java_wiki.txt examples/java_wiki_compressed.txt"`
+* `gradle clean build run --args="-h"` vypíše help message
 ## Dokumentace
 * dokumentaci lze jednoduše vygenerovat příkazem `gradle javadoc`, pak stačí otevřít soubor [(build/docs/javadoc/index-all.html](build/docs/javadoc/index-all.html)
 ## CompressionStrategy Interface
