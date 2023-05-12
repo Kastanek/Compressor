@@ -150,7 +150,7 @@ interface CompressionStrategy {
 
 }
 ```
-Po naparsování příkazové řádky se objektu třídy [CompressionStrategyContext](src/main/java/cz/zapoctak/CompressionStrategyContext.java) nastaví pomocí metody `setStrategy(CompressionStartegy strategy` naparsovaná strategie a následně se zavolá metoda `executeStrategy(File inputFile, File outputFile)`, která ze sebe zavolá metodu execute(File inputFile, File outputFile)` konkrétní zvolené strategie viz. [main()](src/main/java/cz/zapoctak/Main.java)
+Po naparsování příkazové řádky se objektu třídy [CompressionStrategyContext](src/main/java/cz/zapoctak/CompressionStrategyContext.java) nastaví pomocí metody `setStrategy(CompressionStartegy strategy` naparsovaná strategie a následně se zavolá metoda `executeStrategy(File inputFile, File outputFile)`, která ze sebe zavolá metodu `execute(File inputFile, File outputFile)` konkrétní zvolené strategie viz. [main()](src/main/java/cz/zapoctak/Main.java)
 ```java
 //main()
 context.setStrategy(parser.getStrategy());
