@@ -139,3 +139,21 @@ Vstupní soubor nesmí obsahovat čísla, poněvadž poté by při dekódování
 # Zdroje
 * [Huffmanovo kódování](https://www.geeksforgeeks.org/huffman-coding-greedy-algo-3/)
 * [Run-length encoding](https://en.wikipedia.org/wiki/Run-length_encoding)
+
+# Design patterns
+* aplikace používá návrhový vzor `Strategy` pro výběr kompresního algoritmu
+* definuje interface [CompressionStrategy](src/main/java/cz/zapoctak/CompressionStrategy.java) s metodou `execute(File inputFile, File outputFile)`, která zkompimuje/dekomprimuje vstupní soubor do výstupního.
+```java
+interface CompressionStrategy {
+    
+    void execute(File inputFile, File outputFile) throws AlgorithmExecutionException;
+
+}
+```
+Po naparsování příkazové řádky se objektu třídy [CompressionStrategyContext](src/main/java/cz/zapoctak/CompressionStrategyContext.java) nastaví pomocí metody `setStrategy(CompressionStartegy strategy` naparsovaná strategie a následně se zavolá metoda `execute(File inputFile, File outputFile)` viz. [main()](src/main/java/cz/zapoctak/Main.java)
+```java
+//main()
+context.setStrategy(parser.getStrategy());
+context.executeStrategy(inputFile, outputFile);
+```
+Nové strategie lze přidávat velmi jednoduše viz. [Rozšiřitelnost](#rozšiřitelnost)
