@@ -57,6 +57,9 @@ public class UnicodeSymbol {
         return (us.value > 47) && (us.value < 58);
     }
 
+    public static boolean isWhitespace(UnicodeSymbol us){
+        return Character.isWhitespace(us.value);
+    }
     /**
      * Determines whether two objects are the same
      *

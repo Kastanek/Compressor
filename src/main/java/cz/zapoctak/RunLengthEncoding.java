@@ -38,6 +38,8 @@ public class RunLengthEncoding implements CompressionStrategy {
                 if (UnicodeSymbol.isNumber(next) || UnicodeSymbol.isNumber(symbol)) {
                     throw new AlgorithmExecutionException("Number can't be present in Run-length encoding");
                 }
+                if (UnicodeSymbol.isWhitespace(next))
+                    continue;
                 if (next.equals(symbol))
                     count++;
                 else break;
